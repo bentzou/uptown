@@ -70,7 +70,24 @@ UPTOWN_DEFAULT_PATHS=(
 ##### Methods #####
 
 uptown_init () {
-   PROMPT_COMMAND="${PROMPT_COMMAND:+$PROMPT_COMMAND;}uptown_update_path"
+   if declare -F set_prompt_command >/dev/null; then
+      set_prompt_command uptown_update_path
+   else
+      # Remain independently sourceable, including with array prompt hooks.
+      local entry registered=false
+      local pattern='(^|;)[[:space:]]*uptown_update_path[[:space:]]*(;|$)'
+      for entry in "${PROMPT_COMMAND[@]}"; do
+         entry=${entry//$'\n'/;}
+         [[ $entry =~ $pattern ]] && registered=true
+      done
+      if [[ $registered == false ]]; then
+         if [[ $(declare -p PROMPT_COMMAND 2>/dev/null) == 'declare -a '* ]]; then
+            PROMPT_COMMAND+=(uptown_update_path)
+         else
+            PROMPT_COMMAND="${PROMPT_COMMAND:+$PROMPT_COMMAND; }uptown_update_path"
+         fi
+      fi
+   fi
    bind '"'$CD_UP_KEY_SEQUENCE'": "cdu\n"'
    bind '"'$CD_DOWN_KEY_SEQUENCE'": "cdd\n"'
 }
